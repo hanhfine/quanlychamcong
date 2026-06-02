@@ -1,20 +1,18 @@
 package com.example.quanlychamcong.services;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
+import com.example.quanlychamcong.utils.Database;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.Map;
 
-@Service
 public class LoginService {
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     public String computeSha256Hash(String rawData) {
         try {
@@ -39,10 +37,22 @@ public class LoginService {
                      "JOIN doanh_nghiep dn ON tk.id = dn.tai_khoan_chu_so_huu " +
                      "WHERE tk.so_dien_thoai = ? AND tk.mat_khau_hash = ? AND tk.vai_tro = 'owner'";
         
-        List<Map<String, Object>> results = jdbcTemplate.queryForList(sql, username, passHash);
-        
-        if (results != null && !results.isEmpty()) {
-            return results.get(0); // Return first match (id, ten_doanh_nghiep)
+        try (Connection conn = Database.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setString(1, username);
+            pstmt.setString(2, passHash);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    Map<String, Object> doanhNghiepInfo = new HashMap<>();
+                    doanhNghiepInfo.put("ten_doanh_nghiep", rs.getString("ten_doanh_nghiep"));
+                    doanhNghiepInfo.put("id", rs.getInt("id"));
+                    return doanhNghiepInfo;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
         return null;
     }

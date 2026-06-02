@@ -1,53 +1,51 @@
 package com.example.quanlychamcong.controllers;
 
+import com.example.quanlychamcong.models.DoanhNghiep;
 import com.example.quanlychamcong.services.LoginService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import com.example.quanlychamcong.views.LoginView;
 
-import jakarta.servlet.http.HttpSession;
+import javax.swing.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.util.Map;
 
-@Controller
 public class LoginController {
+    private LoginView view;
+    private LoginService service;
 
-    @Autowired
-    private LoginService loginService;
+    public LoginController(LoginView view, LoginService service) {
+        this.view = view;
+        this.service = service;
 
-    @GetMapping("/login")
-    public String showLoginForm() {
-        return "login";
+        this.view.addLoginListener(new LoginListener());
     }
 
-    @PostMapping("/login")
-    public String processLogin(@RequestParam("username") String username,
-                               @RequestParam("password") String password,
-                               HttpSession session,
-                               Model model) {
-        
-        if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
-            model.addAttribute("error", "Vui lòng nhập đầy đủ tài khoản và mật khẩu.");
-            return "login";
+    class LoginListener implements ActionListener {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            String username = view.getUsername();
+            String password = view.getPassword();
+
+            if (username.isEmpty() || password.isEmpty()) {
+                view.showError("Vui lòng nhập đầy đủ tài khoản và mật khẩu.");
+                return;
+            }
+
+            Map<String, Object> doanhNghiepInfo = service.login(username, password);
+
+            if (doanhNghiepInfo != null) {
+                DoanhNghiep.CurrentID = (int) doanhNghiepInfo.get("id");
+                String tenDoanhNghiep = (String) doanhNghiepInfo.get("ten_doanh_nghiep");
+                
+                view.showSuccess("Đăng nhập thành công! Chào mừng " + tenDoanhNghiep);
+                view.close();
+                
+                // TODO: Open MainWindow
+                // MainWindow main = new MainWindow(tenDoanhNghiep);
+                // main.setVisible(true);
+            } else {
+                view.showError("Sai tên đăng nhập hoặc mật khẩu.");
+            }
         }
-
-        Map<String, Object> doanhNghiepInfo = loginService.login(username, password);
-
-        if (doanhNghiepInfo != null) {
-            session.setAttribute("doanhNghiepId", doanhNghiepInfo.get("id"));
-            session.setAttribute("tenDoanhNghiep", doanhNghiepInfo.get("ten_doanh_nghiep"));
-            return "redirect:/dashboard"; // Chuyển hướng đến trang chính
-        } else {
-            model.addAttribute("error", "Sai tên đăng nhập hoặc mật khẩu.");
-            return "login";
-        }
-    }
-
-    @GetMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/login";
     }
 }
