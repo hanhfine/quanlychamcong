@@ -3,6 +3,7 @@ package com.example.quanlychamcong.controllers;
 import com.example.quanlychamcong.models.DoanhNghiep;
 import com.example.quanlychamcong.services.LoginService;
 import com.example.quanlychamcong.views.LoginView;
+import com.example.quanlychamcong.views.MainWindow;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
@@ -40,9 +41,8 @@ public class LoginController {
                 view.showSuccess("Đăng nhập thành công! Chào mừng " + tenDoanhNghiep);
                 view.close();
                 
-                // TODO: Open MainWindow
-                // MainWindow main = new MainWindow(tenDoanhNghiep);
-                // main.setVisible(true);
+                MainWindow main = new MainWindow(tenDoanhNghiep);
+                main.setVisible(true);
             } else {
                 view.showError("Sai tên đăng nhập hoặc mật khẩu.");
             }
